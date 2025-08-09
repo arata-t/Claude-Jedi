@@ -23,13 +23,30 @@ Master → Knight → Padawans のジェダイ騎士階層システムを体感�
 
 ## 🚀 クイックスタート
 
+### 📦 プロジェクト内での使用（推奨）
+
+**Claude Codeのセキュリティ制限により、プロジェクト内に必要なファイルをコピーして使用します。**
+
+```bash
+# 1. claude-jediディレクトリを任意のプロジェクトにコピー
+cp -r /path/to/Claude-Jedi/claude-jedi /path/to/your/project/
+
+# 2. プロジェクトディレクトリに移動
+cd /path/to/your/project/
+
+# 3. Jediシステムを実行（完全自動化）
+./claude-jedi/setup.sh --demo
+```
+
+**含まれるファイル:**
+- `claude-jedi/CLAUDE.md` - Claude Code用プロジェクト指示書
+- `claude-jedi/setup.sh` - 環境構築スクリプト
+- `claude-jedi/agent-send.sh` - エージェント間通信スクリプト
+- `claude-jedi/instructions/` - 各ジェダイの役割指示書
+
 ### 0. 事前準備
 
 ```bash
-# リポジトリのクローン
-git clone https://github.com/arata-t/Claude-Jedi.git
-cd Claude-Jedi
-
 # Claude Code認証の確認（必須）
 claude --version
 # または対話セッションで認証が必要な場合
@@ -37,6 +54,10 @@ claude --version
 ```
 
 ⚠️ **重要**: setup.sh実行前に必ずClaude Code認証を完了してください。
+
+---
+
+## 📖 従来の使用方法（開発者向け）
 
 ### 1. tmux環境構築
 
@@ -79,18 +100,19 @@ PRESIDENTセッションで直接入力：
 あなたはpresidentです。指示書に従って
 ```
 
-## 🌍 別プロジェクトからの使用
+## 💡 使用方法（推奨）
 
-Jedi Communication Systemを他のプロジェクトディレクトリで使用できます。
+各プロジェクトで`claude-jedi`ディレクトリを使用する方法：
 
-### 方法1: 直接指定
 ```bash
-cd /path/to/target/project && /path/to/Claude-Jedi/setup.sh --demo
-```
+# 1. プロジェクトディレクトリに移動
+cd /path/to/your/awesome-project
 
-### 方法2: ラッパー使用（推奨）
-```bash
-/path/to/Claude-Jedi/jedi-setup.sh --demo
+# 2. claude-jediディレクトリをコピー
+cp -r /path/to/Claude-Jedi/claude-jedi ./
+
+# 3. すぐに使用可能
+./claude-jedi/setup.sh --demo
 ```
 
 ### 利用可能なオプション
@@ -98,13 +120,17 @@ cd /path/to/target/project && /path/to/Claude-Jedi/setup.sh --demo
 - `--auto-start`: tmux環境構築 + Claude起動 + デモ実行
 - `--show`: セッション自動表示
 
-### 例: 他のプロジェクトから使用
+### 実用例
 ```bash
-# 他のプロジェクトディレクトリに移動
-cd /path/to/your/project
+# React プロジェクトで使用
+cd ~/projects/my-react-app
+cp -r ~/Claude-Jedi/claude-jedi ./
+./claude-jedi/setup.sh --demo
 
-# Jedi Communication Systemを起動
-~/Claude-Jedi/jedi-setup.sh --demo
+# Python プロジェクトで使用
+cd ~/projects/data-analysis
+cp -r ~/Claude-Jedi/claude-jedi ./
+./claude-jedi/setup.sh --demo
 ```
 
 ## 📜 指示書について

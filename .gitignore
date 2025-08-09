@@ -21,3 +21,5 @@ Thumbs.db
 
 # Serenaの設定ファイル
 .serena/
+
+.claude/

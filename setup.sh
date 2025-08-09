@@ -3,6 +3,7 @@
 # ========================================
 # 🌟 Jedi Communication Demo 環境構築
 # ========================================
+# プロジェクト内でJediシステムを実行
 # Master → Knight → Padawans の階層システムを
 # tmux環境で構築し、Claude Codeで実行する
 # ========================================
@@ -17,11 +18,6 @@ set -e  # エラー時に停止
 AUTO_START=false      # Claude自動起動
 SHOW_SESSIONS=false   # セッション自動表示
 DEMO_MODE=false       # 完全自動化モード
-KEEP_TOOLS=false      # ツールファイル保持
-
-# Jediシステムディレクトリの特定
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-JEDI_SYSTEM_DIR="$SCRIPT_DIR"
 
 # ========================================
 # ヘルプ表示
@@ -36,13 +32,11 @@ show_help() {
     echo "  --auto-start    tmux環境構築後、Claude Code起動とデモ実行まで自動化"
     echo "  --show          自動実行後にjedi/masterセッションを自動表示"
     echo "  --demo          完全自動化（--auto-start --showの組み合わせ）"
-    echo "  --keep-tools    コピーしたツールファイルを保持（デフォルトは自動削除）"
     echo "  --help, -h      このヘルプを表示"
     echo ""
     echo "例:"
     echo "  ./setup.sh                    # 基本のtmux環境のみ構築"
     echo "  ./setup.sh --demo             # 完全自動化（推奨）"
-    echo "  ./setup.sh --demo --keep-tools # 完全自動化 + ツールファイル保持"
 }
 
 # ========================================
@@ -62,10 +56,6 @@ while [[ $# -gt 0 ]]; do
             DEMO_MODE=true
             AUTO_START=true
             SHOW_SESSIONS=true
-            shift
-            ;;
-        --keep-tools)
-            KEEP_TOOLS=true
             shift
             ;;
         --help|-h)
@@ -306,9 +296,9 @@ fi
 
 echo ""
 echo "📜 指示書確認:"
-echo "     YODA: instructions/master.md"
-echo "     Obi-Wan: instructions/knight.md"
-echo "     Anakin,Luke,Ashoka: instructions/padawan.md"
+echo "     YODA: claude-jedi/instructions/master.md"
+echo "     Obi-Wan: claude-jedi/instructions/knight.md"
+echo "     Anakin,Luke,Ashoka: claude-jedi/instructions/padawan.md"
 
 # ========================================
 # 自動化処理（--auto-startオプション時）
@@ -370,36 +360,18 @@ if [ "$AUTO_START" = true ]; then
     echo ""
 
     # ========================================
-    # STEP 6: ツールファイルコピー
-    # ========================================
-    log_info "🛠️ Jediツールファイルコピー開始..."
-
-    # agent-send.shをコピー
-    if [ -f "$JEDI_SYSTEM_DIR/agent-send.sh" ]; then
-        cp "$JEDI_SYSTEM_DIR/agent-send.sh" "$(pwd)/agent-send.sh"
-        chmod +x "$(pwd)/agent-send.sh"
-        log_success "✅ agent-send.sh をコピー完了"
-    fi
-
-    # 指示書ファイルをコピー
-    mkdir -p "$(pwd)/instructions"
-    if [ -d "$JEDI_SYSTEM_DIR/instructions" ]; then
-        cp -r "$JEDI_SYSTEM_DIR/instructions/"* "$(pwd)/instructions/"
-        log_success "✅ 指示書ファイルをコピー完了"
-    fi
-
-    echo ""
-
-    # ========================================
-    # STEP 7: 指示書ファイル読み込み
+    # STEP 6: 指示書ファイル読み込み
     # ========================================
     log_info "📜 指示書ファイル読み込み開始..."
 
+    # 現在のディレクトリにclaude-jediがある前提
+    CLAUDE_JEDI_DIR="$(pwd)/claude-jedi"
+
     # Master Yoda
     log_info "Master Yoda に環境変数設定と指示書ファイル送信..."
-    tmux send-keys -t master "export JEDI_SYSTEM_PATH='$(pwd)'" C-m
+    tmux send-keys -t master "export JEDI_SYSTEM_PATH='$CLAUDE_JEDI_DIR'" C-m
     sleep 1
-    tmux send-keys -t master "/read $(pwd)/instructions/master.md" C-m
+    tmux send-keys -t master "/read $CLAUDE_JEDI_DIR/instructions/master.md" C-m
     sleep 3
     tmux send-keys -t master "" C-m  # 実行完了状態にする
     sleep 1
@@ -414,36 +386,28 @@ if [ "$AUTO_START" = true ]; then
         INSTRUCTION_FILE="${INSTRUCTION_FILES[$i]}"
 
         log_info "指示書読み込み: $PANE_NAME → $INSTRUCTION_FILE"
-        tmux send-keys -t "$PANE_ID" "export JEDI_SYSTEM_PATH='$(pwd)'" C-m
+        tmux send-keys -t "$PANE_ID" "export JEDI_SYSTEM_PATH='$CLAUDE_JEDI_DIR'" C-m
         sleep 1
-        tmux send-keys -t "$PANE_ID" "/read $(pwd)/instructions/$INSTRUCTION_FILE" C-m
+        tmux send-keys -t "$PANE_ID" "/read $CLAUDE_JEDI_DIR/instructions/$INSTRUCTION_FILE" C-m
         sleep 2
         tmux send-keys -t "$PANE_ID" "" C-m  # 実行完了状態にする
         sleep 1
+        # tmux send-keys -t "$PANE_ID" "echo '指示書読み込み完了。指示を待機中...'" C-m
+        # sleep 0.5
     done
 
     log_success "✅ 指示書ファイル読み込み完了"
     echo ""
 
     # ========================================
-    # STEP 8: デモ実行開始
+    # STEP 7: デモ実行開始
     # ========================================
-    log_info "🎯 STEP 8: デモ実行開始..."
+    log_info "🎯 STEP 7: デモ実行開始..."
 
     # 各Jediペインに待機状態メッセージ
     log_info "各Jediペインに待機状態メッセージを送信..."
     PANE_IDS=($(tmux list-panes -t "jedi:agents" -F "#{pane_id}"))
     PANE_NAMES=("Obi-Wan" "Anakin" "Luke" "Ashoka")
-
-    # for i in {0..3}; do
-    #     PANE_ID="${PANE_IDS[$i]}"
-    #     PANE_NAME="${PANE_NAMES[$i]}"
-
-    #     tmux send-keys -t "$PANE_ID" "echo '=== $PANE_NAME 待機中 ==='" C-m
-    #     tmux send-keys -t "$PANE_ID" "echo 'Master Yodaからの指示を待っています...'" C-m
-    #     tmux send-keys -t "$PANE_ID" "echo ''" C-m
-    #     sleep 0.5
-    # done
 
     # Master Yoda に初期指示送信
     log_info "Master Yoda に初期指示を送信..."
@@ -470,33 +434,4 @@ if [ "$AUTO_START" = true ]; then
     echo ""
     echo "🎉 自動化セットアップ完了！"
     echo ""
-
-    # ========================================
-    # 自動クリーンアップ（--keep-tools未指定時）
-    # ========================================
-    if [ "$KEEP_TOOLS" = false ]; then
-        echo ""
-        log_info "🧹 自動クリーンアップは数秒後に実行されます..."
-        sleep 3
-
-        # コピーしたファイルを削除
-        if [ -f "$(pwd)/agent-send.sh" ]; then
-            rm -f "$(pwd)/agent-send.sh"
-            log_success "✅ agent-send.sh を削除"
-        fi
-
-        if [ -d "$(pwd)/instructions" ]; then
-            rm -rf "$(pwd)/instructions"
-            log_success "✅ instructions/ ディレクトリを削除"
-        fi
-
-        log_success "✅ 自動クリーンアップ完了"
-        echo "💡 次回 --keep-tools オプションを使用するとファイルを保持できます"
-    else
-        echo ""
-        log_info "🛠️ ツールファイルを保持しています"
-        echo "📁 保持されたファイル:"
-        echo "  - agent-send.sh"
-        echo "  - instructions/"
-    fi
 fi

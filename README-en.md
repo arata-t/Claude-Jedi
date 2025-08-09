@@ -23,6 +23,53 @@ Experience a Jedi knight hierarchical system: Master → Knight → Padawans
 
 ## 🚀 Quick Start
 
+### 📦 Usage in Projects (Recommended)
+
+**Due to Claude Code security restrictions, copy the necessary files into your project directory.**
+
+```bash
+# 1. Copy claude-jedi directory to any project
+cp -r /path/to/Claude-Jedi/claude-jedi /path/to/your/project/
+
+# 2. Navigate to project directory
+cd /path/to/your/project/
+
+# 3. Run Jedi system (full automation)
+./claude-jedi/setup.sh --demo
+```
+
+**Included files:**
+- `claude-jedi/CLAUDE.md` - Claude Code project instructions
+- `claude-jedi/setup.sh` - Environment setup script
+- `claude-jedi/agent-send.sh` - Inter-agent communication script
+- `claude-jedi/instructions/` - Role instructions for each Jedi
+
+### 💡 Usage Examples
+
+```bash
+# Use in React project
+cd ~/projects/my-react-app
+cp -r ~/Claude-Jedi/claude-jedi ./
+./claude-jedi/setup.sh --demo
+
+# Use in Python project
+cd ~/projects/data-analysis
+cp -r ~/Claude-Jedi/claude-jedi ./
+./claude-jedi/setup.sh --demo
+```
+
+**Prerequisites:**
+```bash
+# Verify Claude Code authentication (required)
+claude --version
+```
+
+⚠️ **Important**: Complete Claude Code authentication before running setup.sh.
+
+---
+
+## 📖 Traditional Usage (For Developers)
+
 ### 0. Clone Repository
 
 ```bash
