@@ -1,24 +1,24 @@
-# 🤖 Tmux Multi-Agent Communication Demo
+# 🌟 Tmux Jedi Communication Demo
 
-A demo system for agent-to-agent communication in a tmux environment.
+A demo system where Jedi knights communicate through the Force in a tmux environment.
 
 **📖 Read this in other languages:** [日本語](README.md)
 
 ## 🎯 Demo Overview
 
-Experience a hierarchical command system: PRESIDENT → BOSS → Workers
+Experience a Jedi knight hierarchical system: Master → Knight → Padawans
 
-### 👥 Agent Configuration
+### 👥 Jedi Knight Configuration
 
 ```
-📊 PRESIDENT Session (1 pane)
-└── PRESIDENT: Project Manager
+🌟 Master Session (1 pane)
+└── Yoda: Jedi Master
 
-📊 multiagent Session (4 panes)  
-├── boss1: Team Leader
-├── worker1: Worker A
-├── worker2: Worker B
-└── worker3: Worker C
+⚔️ Jedi Session (4 panes)  
+├── Obi-Wan: Jedi Knight
+├── Anakin: Padawan A
+├── Luke: Padawan B
+└── Ashoka: Padawan C
 ```
 
 ## 🚀 Quick Start
@@ -32,7 +32,7 @@ cd Claude-Code-Communication
 
 ### 1. Setup tmux Environment
 
-⚠️ **Warning**: Existing `multiagent` and `president` sessions will be automatically removed.
+⚠️ **Warning**: Existing `jedi` and `master` sessions will be automatically removed.
 
 ```bash
 ./setup.sh
@@ -41,56 +41,56 @@ cd Claude-Code-Communication
 ### 2. Attach Sessions
 
 ```bash
-# Check multiagent session
-tmux attach-session -t multiagent
+# Check Jedi Council session
+tmux attach-session -t jedi
 
-# Check president session (in another terminal)
-tmux attach-session -t president
+# Check Master session (in another terminal)
+tmux attach-session -t master
 ```
 
 ### 3. Launch Claude Code
 
-**Step 1: President Authentication**
+**Step 1: Master Authentication**
 ```bash
-# First, authenticate in PRESIDENT session
-tmux send-keys -t president 'claude' C-m
+# First, authenticate in Master Yoda session
+tmux send-keys -t master 'claude' C-m
 ```
 Follow the authentication prompt to grant permission.
 
-**Step 2: Launch All Multiagent Sessions**
+**Step 2: Launch All Jedi Sessions**
 ```bash
-# After authentication, launch all multiagent sessions at once
-for i in {0..3}; do tmux send-keys -t multiagent:0.$i 'claude' C-m; done
+# After authentication, launch all jedi sessions at once
+for i in {0..3}; do tmux send-keys -t jedi:0.$i 'claude' C-m; done
 ```
 
 ### 4. Run Demo
 
-Type directly in PRESIDENT session:
+Type directly in Master session:
 ```
-You are the president. Follow the instructions.
+You are Yoda. Follow the instructions.
 ```
 
 ## 📜 About Instructions
 
-Role-specific instruction files for each agent:
-- **PRESIDENT**: `instructions/president.md`
-- **boss1**: `instructions/boss.md` 
-- **worker1,2,3**: `instructions/worker.md`
+Role-specific instruction files for each Jedi knight:
+- **Yoda (Master)**: `instructions/master.md`
+- **Obi-Wan (Knight)**: `instructions/knight.md` 
+- **Anakin,Luke,Ashoka (Padawans)**: `instructions/padawan.md`
 
 **Claude Code Reference**: Check system structure in `CLAUDE.md`
 
 **Key Points:**
-- **PRESIDENT**: "You are the president. Follow the instructions." → Send command to boss1
-- **boss1**: Receive PRESIDENT command → Send instructions to all workers → Report completion
-- **workers**: Execute Hello World → Create completion files → Last worker reports
+- **Yoda**: "You are Yoda. Follow the instructions." → Send command to Obi-Wan
+- **Obi-Wan**: Receive Yoda command → Send instructions to all Padawans → Report completion
+- **Padawans**: Execute Force training → Create completion files → Last Padawan reports
 
 ## 🎬 Expected Operation Flow
 
 ```
-1. PRESIDENT → boss1: "You are boss1. Start Hello World project"
-2. boss1 → workers: "You are worker[1-3]. Start Hello World task"  
-3. workers → Create ./tmp/ files → Last worker → boss1: "All tasks completed"
-4. boss1 → PRESIDENT: "All completed"
+1. Yoda → Obi-Wan: "You are Obi-Wan. Start Force training"
+2. Obi-Wan → Padawans: "You are [Anakin/Luke/Ashoka]. Start Force training"  
+3. Padawans → Create ./tmp/ files → Last Padawan → Obi-Wan: "All training completed"
+4. Obi-Wan → Yoda: "All completed"
 ```
 
 ## 🔧 Manual Operations
@@ -99,14 +99,14 @@ Role-specific instruction files for each agent:
 
 ```bash
 # Basic sending
-./agent-send.sh [agent_name] [message]
+./agent-send.sh [jedi_name] [message]
 
 # Examples
-./agent-send.sh boss1 "Urgent task"
-./agent-send.sh worker1 "Task completed"
-./agent-send.sh president "Final report"
+./agent-send.sh Obi-Wan "Urgent mission"
+./agent-send.sh Anakin "Training completed"
+./agent-send.sh Yoda "Final report"
 
-# Check agent list
+# Check Jedi list
 ./agent-send.sh --list
 ```
 
@@ -118,11 +118,11 @@ Role-specific instruction files for each agent:
 # Check send logs
 cat logs/send_log.txt
 
-# Check specific agent logs
-grep "boss1" logs/send_log.txt
+# Check specific Jedi logs
+grep "Obi-Wan" logs/send_log.txt
 
 # Check completion files
-ls -la ./tmp/worker*_done.txt
+ls -la ./tmp/padawan*_done.txt
 ```
 
 ### Session Status Check
@@ -132,19 +132,19 @@ ls -la ./tmp/worker*_done.txt
 tmux list-sessions
 
 # List panes
-tmux list-panes -t multiagent
-tmux list-panes -t president
+tmux list-panes -t jedi
+tmux list-panes -t master
 ```
 
 ## 🔄 Environment Reset
 
 ```bash
 # Delete sessions
-tmux kill-session -t multiagent
-tmux kill-session -t president
+tmux kill-session -t jedi
+tmux kill-session -t master
 
 # Delete completion files
-rm -f ./tmp/worker*_done.txt
+rm -f ./tmp/padawan*_done.txt
 
 # Rebuild (with auto cleanup)
 ./setup.sh
@@ -162,4 +162,4 @@ Contributions via pull requests and issues are welcome!
 
 ---
 
-🚀 **Experience Agent Communication!** 🤖✨ 
+🌟 **Experience Jedi Knight Force Communication!** ⚔️✨ 

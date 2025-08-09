@@ -12,7 +12,13 @@
       "Bash(then)",
       "Bash(else)",
       "Bash(tmux show-options:*)",
-      "Bash(ls:*)"
+      "Bash(ls:*)",
+      "mcp__serena__write_memory",
+      "Bash(mv:*)",
+      "Bash(osascript:*)",
+      "Bash([ -f ./tmp/padawan_luke_done.txt ])",
+      "Bash([ -f ./tmp/padawan_ashoka_done.txt ])",
+      "Bash(fi)"
     ],
     "deny": []
   }

@@ -1,19 +1,19 @@
-# Agent Communication System
+# Jedi Communication System
 
-## エージェント構成
-- **PRESIDENT** (別セッション): 統括責任者
-- **boss1** (multiagent:agents): チームリーダー
-- **worker1,2,3** (multiagent:agents): 実行担当
+## ジェダイ騎士構成
+- **YODA** (別セッション): ジェダイマスター
+- **Obi-Wan** (jedi:agents): ジェダイナイト
+- **Anakin,Luke,Ashoka** (jedi:agents): パダワン
 
 ## あなたの役割
-- **PRESIDENT**: @instructions/president.md
-- **boss1**: @instructions/boss.md
-- **worker1,2,3**: @instructions/worker.md
+- **YODA**: @instructions/master.md
+- **Obi-Wan**: @instructions/knight.md
+- **Anakin,Luke,Ashoka**: @instructions/padawan.md
 
-## メッセージ送信
+## フォース通信
 ```bash
-./agent-send.sh [相手] "[メッセージ]"
+./agent-send.sh [ジェダイ名] "[メッセージ]"
 ```
 
 ## 基本フロー
-PRESIDENT → boss1 → workers → boss1 → PRESIDENT 
+YODA → Obi-Wan → Padawans → Obi-Wan → YODA 
