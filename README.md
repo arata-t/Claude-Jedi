@@ -23,12 +23,20 @@ Master → Knight → Padawans のジェダイ騎士階層システムを体感�
 
 ## 🚀 クイックスタート
 
-### 0. リポジトリのクローン
+### 0. 事前準備
 
 ```bash
-git clone https://github.com/nishimoto265/Claude-Code-Communication.git
-cd Claude-Code-Communication
+# リポジトリのクローン
+git clone https://github.com/arata-t/Claude-Jedi.git
+cd Claude-Jedi
+
+# Claude Code認証の確認（必須）
+claude --version
+# または対話セッションで認証が必要な場合
+# claude
 ```
+
+⚠️ **重要**: setup.sh実行前に必ずClaude Code認証を完了してください。
 
 ### 1. tmux環境構築
 
@@ -50,17 +58,18 @@ tmux attach-session -t master
 
 ### 3. Claude Code起動
 
-**手順1: Master認証**
+**手順1: Master起動**
 ```bash
-# まずマスター・ヨーダで認証を実施
+# マスター・ヨーダでClaude起動
 tmux send-keys -t master 'claude' C-m
 ```
-認証プロンプトに従って許可を与えてください。
 
 **手順2: Jedi一括起動**
 ```bash
-# 認証完了後、jediセッションを一括起動
-for i in {0..3}; do tmux send-keys -t jedi:0.$i 'claude' C-m; done
+# jediセッションを一括起動
+tmux list-panes -t jedi:agents -F '#{pane_id}' | while read pane; do
+    tmux send-keys -t "$pane" 'claude' C-m
+done
 ```
 
 ### 4. デモ実行
@@ -68,6 +77,34 @@ for i in {0..3}; do tmux send-keys -t jedi:0.$i 'claude' C-m; done
 PRESIDENTセッションで直接入力：
 ```
 あなたはpresidentです。指示書に従って
+```
+
+## 🌍 別プロジェクトからの使用
+
+Jedi Communication Systemを他のプロジェクトディレクトリで使用できます。
+
+### 方法1: 直接指定
+```bash
+cd /path/to/target/project && /path/to/Claude-Jedi/setup.sh --demo
+```
+
+### 方法2: ラッパー使用（推奨）
+```bash
+/path/to/Claude-Jedi/jedi-setup.sh --demo
+```
+
+### 利用可能なオプション
+- `--demo`: 完全自動化（推奨）
+- `--auto-start`: tmux環境構築 + Claude起動 + デモ実行
+- `--show`: セッション自動表示
+
+### 例: 他のプロジェクトから使用
+```bash
+# 他のプロジェクトディレクトリに移動
+cd /path/to/your/project
+
+# Jedi Communication Systemを起動
+~/Claude-Jedi/jedi-setup.sh --demo
 ```
 
 ## 📜 指示書について

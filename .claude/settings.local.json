@@ -18,7 +18,20 @@
       "Bash(osascript:*)",
       "Bash([ -f ./tmp/padawan_luke_done.txt ])",
       "Bash([ -f ./tmp/padawan_ashoka_done.txt ])",
-      "Bash(fi)"
+      "Bash(fi)",
+      "Bash(chmod:*)",
+      "Bash($JEDI_SYSTEM_PATH/agent-send.sh:*)",
+      "Bash($JEDI_SYSTEM_PATH/agent-send.sh:*)",
+      "Bash($JEDI_SYSTEM_PATH/agent-send.sh:*)",
+      "Bash($JEDI_SYSTEM_PATH/agent-send.sh:*)",
+      "Bash(tmux send-keys:*)",
+      "Bash(tmux capture-pane:*)",
+      "Bash(tmux list-sessions:*)",
+      "Bash(tmux list-panes:*)",
+      "Bash(tmux kill-session:*)",
+      "Bash(./jedi-setup.sh:*)",
+      "Bash(pkill:*)",
+      "Bash(./setup.sh:*)"
     ],
     "deny": []
   }

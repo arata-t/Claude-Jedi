@@ -1,16 +1,31 @@
 #!/bin/bash
 
+# ========================================
 # 🌟 Jedi Communication Demo 環境構築
-# 参考: setup_full_environment.sh
+# ========================================
+# Master → Knight → Padawans の階層システムを
+# tmux環境で構築し、Claude Codeで実行する
+# ========================================
 
 set -e  # エラー時に停止
 
-# オプション処理
-AUTO_START=false
-SHOW_SESSIONS=false
-DEMO_MODE=false
+# ========================================
+# 初期設定
+# ========================================
 
+# オプションのデフォルト値
+AUTO_START=false      # Claude自動起動
+SHOW_SESSIONS=false   # セッション自動表示
+DEMO_MODE=false       # 完全自動化モード
+KEEP_TOOLS=false      # ツールファイル保持
+
+# Jediシステムディレクトリの特定
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+JEDI_SYSTEM_DIR="$SCRIPT_DIR"
+
+# ========================================
 # ヘルプ表示
+# ========================================
 show_help() {
     echo "🌟 Jedi Communication Demo 環境構築"
     echo ""
@@ -21,16 +36,18 @@ show_help() {
     echo "  --auto-start    tmux環境構築後、Claude Code起動とデモ実行まで自動化"
     echo "  --show          自動実行後にjedi/masterセッションを自動表示"
     echo "  --demo          完全自動化（--auto-start --showの組み合わせ）"
+    echo "  --keep-tools    コピーしたツールファイルを保持（デフォルトは自動削除）"
     echo "  --help, -h      このヘルプを表示"
     echo ""
     echo "例:"
     echo "  ./setup.sh                    # 基本のtmux環境のみ構築"
-    echo "  ./setup.sh --auto-start       # tmux環境構築 + Claude起動 + デモ実行"
-    echo "  ./setup.sh --auto-start --show # 上記 + セッション自動表示"
     echo "  ./setup.sh --demo             # 完全自動化（推奨）"
+    echo "  ./setup.sh --demo --keep-tools # 完全自動化 + ツールファイル保持"
 }
 
+# ========================================
 # オプション解析
+# ========================================
 while [[ $# -gt 0 ]]; do
     case $1 in
         --auto-start)
@@ -47,6 +64,10 @@ while [[ $# -gt 0 ]]; do
             SHOW_SESSIONS=true
             shift
             ;;
+        --keep-tools)
+            KEEP_TOOLS=true
+            shift
+            ;;
         --help|-h)
             show_help
             exit 0
@@ -59,7 +80,9 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# 色付きログ関数
+# ========================================
+# ログ関数
+# ========================================
 log_info() {
     echo -e "\033[1;32m[INFO]\033[0m $1"
 }
@@ -72,11 +95,12 @@ log_warning() {
     echo -e "\033[1;33m[WARNING]\033[0m $1"
 }
 
-# Claude Code認証状態チェック
+# ========================================
+# Claude Code認証チェック
+# ========================================
 check_claude_auth() {
     log_info "Claude Code認証状態を確認中..."
-    
-    # claude --versionで認証状態を確認
+
     if timeout 5 claude --version >/dev/null 2>&1; then
         log_success "Claude Code認証済みを確認"
         return 0
@@ -86,69 +110,41 @@ check_claude_auth() {
     fi
 }
 
-# リアルタイム監視機能
-monitor_progress() {
-    log_info "📊 進行状況監視開始..."
-    
-    local monitor_duration=60  # 60秒間監視
-    local start_time=$(date +%s)
-    
-    while true; do
-        local current_time=$(date +%s)
-        local elapsed=$((current_time - start_time))
-        
-        if [ $elapsed -gt $monitor_duration ]; then
-            log_info "監視時間終了 ($monitor_duration秒)"
-            break
-        fi
-        
-        # 完了ファイルの確認
-        local completed_count=0
-        if [ -f "./tmp/padawan_anakin_done.txt" ]; then ((completed_count++)); fi
-        if [ -f "./tmp/padawan_luke_done.txt" ]; then ((completed_count++)); fi
-        if [ -f "./tmp/padawan_ashoka_done.txt" ]; then ((completed_count++)); fi
-        
-        # 進行状況表示
-        printf "\r⏳ 進行監視: %d/3 Padawan完了 | 経過時間: %ds " $completed_count $elapsed
-        
-        # 全員完了チェック
-        if [ $completed_count -eq 3 ]; then
-            echo ""
-            log_success "✅ 全Padawan完了を検出！"
-            
-            # 完了通知
-            if command -v osascript >/dev/null 2>&1; then
-                osascript -e 'display notification "全Jediの修行が完了しました！" with title "Claude Code - Jedi Demo"'
-                osascript -e 'afplay /System/Library/Sounds/Glass.aiff'
-            fi
-            
-            return 0
-        fi
-        
-        sleep 2
-    done
-    
-    echo ""
-    log_warning "監視時間が終了しました。手動で確認してください。"
-    return 1
-}
-
-# セッション自動表示機能
+# ========================================
+# セッション自動表示（iTerm/Terminal）
+# ========================================
 show_sessions_auto() {
     log_info "🖥️  セッション自動表示開始..."
-    
-    # 新しいターミナルでjediセッション表示
+
     if command -v osascript >/dev/null 2>&1; then
-        # macOS用: Terminal.appで新しいタブを開く
-        osascript -e 'tell application "Terminal"
-            do script "tmux attach-session -t jedi"
-            delay 1
-            do script "tmux attach-session -t master"
-        end tell' &
-        
-        log_success "✅ 新しいターミナルでセッション表示を開始"
+        # macOS: iTerm2優先、なければTerminal.app
+        if [ -d "/Applications/iTerm.app" ] || pgrep -f "iTerm" > /dev/null; then
+            # iTerm2を使用
+            osascript -e 'tell application "iTerm"
+                activate
+                set mywindow to (create window with default profile)
+                tell current session of mywindow
+                    write text "tmux attach-session -t jedi"
+                end tell
+                tell mywindow
+                    set mytab to (create tab with default profile)
+                end tell
+                tell current session of mytab
+                    write text "tmux attach-session -t master"
+                end tell
+            end tell' &
+            log_success "✅ iTerm2でセッション表示を開始"
+        else
+            # Terminal.appを使用
+            osascript -e 'tell application "Terminal"
+                do script "tmux attach-session -t jedi"
+                delay 1
+                do script "tmux attach-session -t master"
+            end tell' &
+            log_success "✅ Terminalでセッション表示を開始"
+        fi
     else
-        # Linux用: 既存のtmuxで分割表示
+        # Linux: tmuxで分割表示
         if [[ -n "$TMUX" ]]; then
             tmux split-window -h "tmux attach-session -t jedi"
             tmux split-window -v "tmux attach-session -t master"
@@ -161,13 +157,19 @@ show_sessions_auto() {
     fi
 }
 
+# ========================================
+# メイン処理開始
+# ========================================
 echo "🌟 Jedi Communication Demo 環境構築"
 echo "=========================================="
 echo ""
 
+# ========================================
 # STEP 1: 既存セッションクリーンアップ
+# ========================================
 log_info "🧹 既存セッションクリーンアップ開始..."
 
+# 既存のtmuxセッション削除
 tmux kill-session -t jedi 2>/dev/null && log_info "jediセッション削除完了" || log_info "jediセッションは存在しませんでした"
 tmux kill-session -t master 2>/dev/null && log_info "masterセッション削除完了" || log_info "masterセッションは存在しませんでした"
 
@@ -178,10 +180,12 @@ rm -f ./tmp/padawan*_done.txt 2>/dev/null && log_info "既存の完了ファイ�
 log_success "✅ クリーンアップ完了"
 echo ""
 
-# STEP 2: jediセッション作成（4ペイン：Obi-Wan + Anakin,Luke,Ashoka）
+# ========================================
+# STEP 2: jediセッション作成（4ペイン）
+# ========================================
 log_info "⚔️ jediセッション作成開始 (4ペイン)..."
 
-# セッション作成
+# tmuxセッション作成
 log_info "セッション作成中..."
 tmux new-session -d -s jedi -n "agents"
 
@@ -191,27 +195,21 @@ if ! tmux has-session -t jedi 2>/dev/null; then
     exit 1
 fi
 
-log_info "セッション作成成功"
+# 2x2グリッドレイアウト作成
+log_info "2x2グリッド作成中..."
 
-# 2x2グリッド作成（ウィンドウ名使用でbase-index非依存）
-log_info "グリッド作成中..."
-
-# 水平分割（ウィンドウ名で指定）
-log_info "水平分割実行中..."
+# 水平分割 → 左右2ペイン
 tmux split-window -h -t "jedi:agents"
 
-# 左上ペインを選択して垂直分割
-log_info "左側垂直分割実行中..."
-tmux select-pane -t "jedi:agents" -L  # 左のペインを選択
+# 左側を垂直分割 → 左上・左下
+tmux select-pane -t "jedi:agents" -L
 tmux split-window -v
 
-# 右上ペインを選択して垂直分割
-log_info "右側垂直分割実行中..."
-tmux select-pane -t "jedi:agents" -R  # 右のペインを選択
+# 右側を垂直分割 → 右上・右下
+tmux select-pane -t "jedi:agents" -R
 tmux split-window -v
 
-# ペインの配置確認
-log_info "ペイン配置確認中..."
+# ペイン数確認
 PANE_COUNT=$(tmux list-panes -t "jedi:agents" | wc -l)
 log_info "作成されたペイン数: $PANE_COUNT"
 
@@ -220,29 +218,21 @@ if [ "$PANE_COUNT" -ne 4 ]; then
     exit 1
 fi
 
-# ペインの物理的な配置を取得（top-leftから順番に）
-log_info "ペイン番号取得中..."
-# tmuxのペイン番号を位置に基づいて取得
+# ペインID取得とセットアップ
 PANE_IDS=($(tmux list-panes -t "jedi:agents" -F "#{pane_id}" | sort))
-
-log_info "検出されたペイン: ${PANE_IDS[*]}"
-
-# ペインタイトル設定とセットアップ
-log_info "ペインタイトル設定中..."
 PANE_TITLES=("Obi-Wan" "Anakin" "Luke" "Ashoka")
 
+log_info "ペインセットアップ中..."
 for i in {0..3}; do
     PANE_ID="${PANE_IDS[$i]}"
     TITLE="${PANE_TITLES[$i]}"
-    
-    log_info "設定中: ${TITLE} (${PANE_ID})"
-    
+
     # ペインタイトル設定
     tmux select-pane -t "$PANE_ID" -T "$TITLE"
-    
+
     # 作業ディレクトリ設定
     tmux send-keys -t "$PANE_ID" "cd $(pwd)" C-m
-    
+
     # カラープロンプト設定
     if [ $i -eq 0 ]; then
         # Obi-Wan: 緑色（ジェダイナイト）
@@ -251,7 +241,7 @@ for i in {0..3}; do
         # Padawans: 青色
         tmux send-keys -t "$PANE_ID" "export PS1='(\[\033[1;34m\]${TITLE}\[\033[0m\]) \[\033[1;32m\]\w\[\033[0m\]\$ '" C-m
     fi
-    
+
     # ウェルカムメッセージ
     tmux send-keys -t "$PANE_ID" "echo '=== ${TITLE} ジェダイ ==='" C-m
 done
@@ -259,32 +249,30 @@ done
 log_success "✅ jediセッション作成完了"
 echo ""
 
+# ========================================
 # STEP 3: masterセッション作成（1ペイン）
+# ========================================
 log_info "🌟 masterセッション作成開始..."
 
 tmux new-session -d -s master
 tmux send-keys -t master "cd $(pwd)" C-m
 tmux send-keys -t master "export PS1='(\[\033[1;35m\]YODA\[\033[0m\]) \[\033[1;32m\]\w\[\033[0m\]\$ '" C-m
 tmux send-keys -t master "echo '=== MASTER YODA セッション ==='" C-m
-tmux send-keys -t master "echo 'ジェダイマスター'" C-m
-tmux send-keys -t master "echo '========================'" C-m
 
 log_success "✅ masterセッション作成完了"
 echo ""
 
-# STEP 4: 環境確認・表示
+# ========================================
+# STEP 4: 環境確認
+# ========================================
 log_info "🔍 環境確認中..."
 
 echo ""
 echo "📊 セットアップ結果:"
 echo "==================="
-
-# tmuxセッション確認
 echo "📺 Tmux Sessions:"
 tmux list-sessions
 echo ""
-
-# ペイン構成表示
 echo "📋 ペイン構成:"
 echo "  jediセッション（4ペイン）:"
 tmux list-panes -t "jedi:agents" -F "    Pane #{pane_id}: #{pane_title}"
@@ -296,42 +284,24 @@ echo ""
 log_success "🎉 Demo環境セットアップ完了！"
 echo ""
 
-# AUTO_STARTが有効でない場合のみ手動ステップを表示
+# ========================================
+# 手動操作ガイド（自動化オプションなしの場合）
+# ========================================
 if [ "$AUTO_START" = false ]; then
-    # 手動操作ガイドも認証状態に応じて表示
     echo "📋 次のステップ（手動操作）:"
     echo "  1. 🔗 セッションアタッチ:"
     echo "     tmux attach-session -t jedi      # ジェダイ評議会確認"
     echo "     tmux attach-session -t master    # マスター確認"
     echo ""
-    
-    if check_claude_auth >/dev/null 2>&1; then
-        echo "  2. 🌟 Claude Code起動（認証済み - 高速）:"
-        echo "     # 手順1: Master起動（即座に起動）"
-        echo "     tmux send-keys -t master 'claude' C-m"
-        echo "     # 手順2: jedi一括起動（認証不要）"
-        echo "     tmux list-panes -t jedi:agents -F '#{pane_id}' | while read pane; do"
-        echo "         tmux send-keys -t \"\$pane\" 'claude' C-m"
-        echo "     done"
-        echo ""
-        echo "     ✅ 認証済みのため、すべて即座に起動します"
-    else
-        echo "  2. 🌟 Claude Code起動（初回認証必要）:"
-        echo "     # 手順1: Master認証（ブラウザで認証が必要）"
-        echo "     tmux send-keys -t master 'claude' C-m"
-        echo "     # 手順2: 認証後、jedi一括起動"
-        echo "     tmux list-panes -t jedi:agents -F '#{pane_id}' | while read pane; do"
-        echo "         tmux send-keys -t \"\$pane\" 'claude' C-m"
-        echo "     done"
-        echo ""
-        echo "     ⚠️  初回のみブラウザでOAuth認証が必要です"
-    fi
-    
+    echo "  2. 🌟 Claude Code起動:"
+    echo "     # Master起動"
+    echo "     tmux send-keys -t master 'claude --dangerously-skip-permissions' C-m"
+    echo "     # Jedi一括起動"
+    echo "     tmux list-panes -t jedi:agents -F '#{pane_id}' | while read pane; do"
+    echo "         tmux send-keys -t \"\$pane\" 'claude --dangerously-skip-permissions' C-m"
+    echo "     done"
     echo ""
     echo "  3. 🎯 デモ実行: MASTERに「あなたはYodaです。指示書に従って」と入力"
-    echo ""
-    echo "💡 自動化オプション:"
-    echo "     ./setup.sh --auto-start   # 上記ステップを自動実行"
 fi
 
 echo ""
@@ -339,127 +309,194 @@ echo "📜 指示書確認:"
 echo "     YODA: instructions/master.md"
 echo "     Obi-Wan: instructions/knight.md"
 echo "     Anakin,Luke,Ashoka: instructions/padawan.md"
-echo "     システム構造: CLAUDE.md"
 
-# AUTO_STARTオプションが有効な場合の自動化処理
+# ========================================
+# 自動化処理（--auto-startオプション時）
+# ========================================
 if [ "$AUTO_START" = true ]; then
     echo ""
-    log_info "🚀 自動化オプションが有効です。Claude Code起動とデモ実行を開始..."
+    log_info "🚀 自動化オプションが有効です..."
     echo ""
-    
+
+    # ========================================
     # STEP 5: Claude Code自動起動
+    # ========================================
     log_info "🤖 STEP 5: Claude Code自動起動開始..."
-    
-    # 認証状態チェック
+
+    # 認証状態に応じた待機時間設定
     if check_claude_auth; then
-        # 認証済み: 短縮待機
         WAIT_TIME=3
-        log_info "認証済みです。短縮待機時間で開始します"
-        echo ""
-        echo "✅ Claude Code認証済み - 高速起動モード"
-        echo "   起動処理を開始します（${WAIT_TIME}秒待機）..."
-        echo ""
+        log_info "認証済み - 高速起動モード"
     else
-        # 初回認証: 通常待機
-        WAIT_TIME=30
-        echo ""
-        echo "⚠️  重要: 初回認証が必要です"
-        echo "   Masterセッションで認証プロンプトが表示されます"
-        echo "   認証を許可してください（${WAIT_TIME}秒待機します）..."
-        echo ""
+        WAIT_TIME=3
+        log_info "初回認証が必要 - 認証を許可してください"
     fi
-    
-    # Master Yoda認証
-    log_info "Master Yoda でClaude起動開始..."
-    tmux send-keys -t master 'claude' C-m
-    
-    # 動的認証待機
+
+    # Master起動
+    log_info "Master Yoda でClaude起動..."
+    tmux send-keys -t master 'claude --dangerously-skip-permissions' C-m
+
+    # 待機
     for i in $(seq $WAIT_TIME -1 1); do
-        if [ $WAIT_TIME -eq 3 ]; then
-            echo -ne "\r⏳ Claude起動中... $i 秒"
-        else
-            echo -ne "\r⏳ 認証待機中... $i 秒"
-        fi
+        echo -ne "\r⏳ Claude起動中... $i 秒"
         sleep 1
     done
     echo -ne "\r✅ 待機完了             \n"
-    
+
     # Jedi各ペインでClaude起動
-    log_info "Jediセッション各ペインでClaude起動開始..."
-    
+    log_info "Jediセッション各ペインでClaude起動..."
     PANE_IDS=($(tmux list-panes -t "jedi:agents" -F "#{pane_id}"))
     PANE_NAMES=("Obi-Wan" "Anakin" "Luke" "Ashoka")
-    
+
     for i in {0..3}; do
         PANE_ID="${PANE_IDS[$i]}"
         PANE_NAME="${PANE_NAMES[$i]}"
-        
-        log_info "Claude起動: $PANE_NAME ($PANE_ID)"
-        tmux send-keys -t "$PANE_ID" 'claude' C-m
-        sleep 2  # 各起動間隔
+
+        log_info "Claude起動: $PANE_NAME"
+        tmux send-keys -t "$PANE_ID" 'claude --dangerously-skip-permissions' C-m
+        sleep 2
     done
-    
+
     log_success "✅ Claude Code起動完了"
     echo ""
-    
-    # Claude起動待機
+
+    # Claude初期化待機
     log_info "Claude Code初期化待機中..."
-    for i in {10..1}; do
+    for i in {5..1}; do
         echo -ne "\r⏳ Claude初期化待機... $i 秒"
         sleep 1
     done
     echo -ne "\r✅ Claude初期化完了       \n"
     echo ""
-    
-    # STEP 6: デモ実行自動開始
-    log_info "🎯 STEP 6: デモ実行自動開始..."
-    
+
+    # ========================================
+    # STEP 6: ツールファイルコピー
+    # ========================================
+    log_info "🛠️ Jediツールファイルコピー開始..."
+
+    # agent-send.shをコピー
+    if [ -f "$JEDI_SYSTEM_DIR/agent-send.sh" ]; then
+        cp "$JEDI_SYSTEM_DIR/agent-send.sh" "$(pwd)/agent-send.sh"
+        chmod +x "$(pwd)/agent-send.sh"
+        log_success "✅ agent-send.sh をコピー完了"
+    fi
+
+    # 指示書ファイルをコピー
+    mkdir -p "$(pwd)/instructions"
+    if [ -d "$JEDI_SYSTEM_DIR/instructions" ]; then
+        cp -r "$JEDI_SYSTEM_DIR/instructions/"* "$(pwd)/instructions/"
+        log_success "✅ 指示書ファイルをコピー完了"
+    fi
+
+    echo ""
+
+    # ========================================
+    # STEP 7: 指示書ファイル読み込み
+    # ========================================
+    log_info "📜 指示書ファイル読み込み開始..."
+
+    # Master Yoda
+    log_info "Master Yoda に環境変数設定と指示書ファイル送信..."
+    tmux send-keys -t master "export JEDI_SYSTEM_PATH='$(pwd)'" C-m
+    sleep 1
+    tmux send-keys -t master "/read $(pwd)/instructions/master.md" C-m
+    sleep 3
+    tmux send-keys -t master "" C-m  # 実行完了状態にする
+    sleep 1
+
+    # Jedi各ペイン
+    PANE_IDS=($(tmux list-panes -t "jedi:agents" -F "#{pane_id}"))
+    INSTRUCTION_FILES=("knight.md" "padawan.md" "padawan.md" "padawan.md")
+
+    for i in {0..3}; do
+        PANE_ID="${PANE_IDS[$i]}"
+        PANE_NAME="${PANE_NAMES[$i]}"
+        INSTRUCTION_FILE="${INSTRUCTION_FILES[$i]}"
+
+        log_info "指示書読み込み: $PANE_NAME → $INSTRUCTION_FILE"
+        tmux send-keys -t "$PANE_ID" "export JEDI_SYSTEM_PATH='$(pwd)'" C-m
+        sleep 1
+        tmux send-keys -t "$PANE_ID" "/read $(pwd)/instructions/$INSTRUCTION_FILE" C-m
+        sleep 2
+        tmux send-keys -t "$PANE_ID" "" C-m  # 実行完了状態にする
+        sleep 1
+    done
+
+    log_success "✅ 指示書ファイル読み込み完了"
+    echo ""
+
+    # ========================================
+    # STEP 8: デモ実行開始
+    # ========================================
+    log_info "🎯 STEP 8: デモ実行開始..."
+
+    # 各Jediペインに待機状態メッセージ
+    log_info "各Jediペインに待機状態メッセージを送信..."
+    PANE_IDS=($(tmux list-panes -t "jedi:agents" -F "#{pane_id}"))
+    PANE_NAMES=("Obi-Wan" "Anakin" "Luke" "Ashoka")
+
+    # for i in {0..3}; do
+    #     PANE_ID="${PANE_IDS[$i]}"
+    #     PANE_NAME="${PANE_NAMES[$i]}"
+
+    #     tmux send-keys -t "$PANE_ID" "echo '=== $PANE_NAME 待機中 ==='" C-m
+    #     tmux send-keys -t "$PANE_ID" "echo 'Master Yodaからの指示を待っています...'" C-m
+    #     tmux send-keys -t "$PANE_ID" "echo ''" C-m
+    #     sleep 0.5
+    # done
+
+    # Master Yoda に初期指示送信
     log_info "Master Yoda に初期指示を送信..."
     tmux send-keys -t master 'あなたはYodaです。指示書に従って' C-m
-    
+
     log_success "✅ デモ実行開始完了"
     echo ""
-    
+
+    # ========================================
+    # セッション表示（--showオプション時）
+    # ========================================
     if [ "$SHOW_SESSIONS" = true ]; then
-        # セッション自動表示
         show_sessions_auto
         echo ""
-        
-        # 監視機能付きでデモ実行
-        if [ "$DEMO_MODE" = true ]; then
-            log_info "🎯 完全自動化デモモード - リアルタイム監視開始"
-            echo "🔍 期待される動作:"
-            echo "  Yoda → Obi-Wan → Padawans の通信チェーンが自動実行中"
-            echo "  新しいターミナルで各セッションの進行状況を確認できます"
-            echo ""
-            
-            # バックグラウンドで監視開始
-            monitor_progress &
-            MONITOR_PID=$!
-            
-            echo "🎉 完全自動化デモ起動完了！"
-            echo "💡 Ctrl+C で監視を停止できます"
-            
-            # 監視プロセス待機
-            wait $MONITOR_PID
-        else
-            echo "🔍 期待される動作:"
-            echo "  Yoda → Obi-Wan → Padawans の通信チェーンが自動実行中"
-            echo "  新しいターミナルで各セッションの進行状況を確認できます"
-        fi
+        echo "🔍 期待される動作:"
+        echo "  Yoda → Obi-Wan → Padawans の通信チェーンが自動実行中"
+        echo "  新しいターミナルで各セッションの進行状況を確認できます"
     else
         echo "📺 手動確認方法:"
         echo "  1. Masterセッション確認: tmux attach-session -t master"
         echo "  2. Jediセッション確認:   tmux attach-session -t jedi"
-        echo ""
-        echo "🔍 期待される動作:"
-        echo "  Yoda → Obi-Wan → Padawans の通信チェーンが自動実行されます"
-        echo "  各セッションで進行状況を確認してください"
     fi
-    
+
     echo ""
     echo "🎉 自動化セットアップ完了！"
     echo ""
-    
-fi
 
+    # ========================================
+    # 自動クリーンアップ（--keep-tools未指定時）
+    # ========================================
+    if [ "$KEEP_TOOLS" = false ]; then
+        echo ""
+        log_info "🧹 自動クリーンアップは数秒後に実行されます..."
+        sleep 3
+
+        # コピーしたファイルを削除
+        if [ -f "$(pwd)/agent-send.sh" ]; then
+            rm -f "$(pwd)/agent-send.sh"
+            log_success "✅ agent-send.sh を削除"
+        fi
+
+        if [ -d "$(pwd)/instructions" ]; then
+            rm -rf "$(pwd)/instructions"
+            log_success "✅ instructions/ ディレクトリを削除"
+        fi
+
+        log_success "✅ 自動クリーンアップ完了"
+        echo "💡 次回 --keep-tools オプションを使用するとファイルを保持できます"
+    else
+        echo ""
+        log_info "🛠️ ツールファイルを保持しています"
+        echo "📁 保持されたファイル:"
+        echo "  - agent-send.sh"
+        echo "  - instructions/"
+    fi
+fi

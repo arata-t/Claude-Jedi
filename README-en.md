@@ -26,8 +26,8 @@ Experience a Jedi knight hierarchical system: Master → Knight → Padawans
 ### 0. Clone Repository
 
 ```bash
-git clone https://github.com/nishimoto265/Claude-Code-Communication.git
-cd Claude-Code-Communication
+git clone https://github.com/arata-t/Claude-Jedi.git
+cd Claude-Jedi
 ```
 
 ### 1. Setup tmux Environment
